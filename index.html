@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Design Pro | Workspace</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        ps: {
+                            dark: '#1e1e1e',
+                            darker: '#161616',
+                            border: '#383838',
+                            blue: '#0078d7',
+                            text: '#d1d1d1',
+                            header: '#2d2d2d',
+                            canvas: '#111111'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Critical for Mobile Layout Stability */
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background-color: #111111; 
+            color: #d1d1d1; 
+            height: 100dvh; 
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #1e1e1e; }
+        ::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 4px; }
+
+        .ps-panel {
+            background-color: #1e1e1e;
+            border: 1px solid #383838;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .tool-btn { position: relative; }
+        @media (min-width: 768px) {
+            .tool-btn:hover::after {
+                content: attr(data-title);
+                position: absolute;
+                left: 120%; top: 50%; transform: translateY(-50%);
+                background: #000; color: #fff; padding: 4px 8px;
+                font-size: 10px; white-space: nowrap; z-index: 50;
+                border-radius: 4px; pointer-events: none;
+            }
+        }
+
+        .active-layer {
+            background-color: #353535;
+            border-right: 2px solid #0078d7; 
+            color: white;
+        }
+        
+        /* Animations */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-content.active .grid > * {
+            opacity: 0; 
+            animation: fadeInUp 0.4s ease-out forwards;
+        }
+        /* Stagger delay */
+        .tab-content.active .grid > *:nth-child(1) { animation-delay: 0.1s; }
+        .tab-content.active .grid > *:nth-child(2) { animation-delay: 0.15s; }
+        .tab-content.active .grid > *:nth-child(3) { animation-delay: 0.2s; }
+        .tab-content.active .grid > *:nth-child(4) { animation-delay: 0.25s; }
+        .tab-content.active .grid > *:nth-child(5) { animation-delay: 0.3s; }
+        .tab-content.active .grid > *:nth-child(6) { animation-delay: 0.35s; }
+        .tab-content.active .ps-panel { animation: fadeInUp 0.3s ease-out forwards; }
+
+        tr.hover-row:hover td { background-color: #0078d7; color: white; cursor: default; }
+        .cursor-blink { animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Header -->
+    <header class="h-12 md:h-8 bg-ps-header border-b border-ps-border flex items-center justify-between px-3 text-xs select-none shrink-0 z-50">
+        <div class="flex items-center gap-3 overflow-hidden">
+            <!-- Logo Refresh -->
+            <div onclick="window.location.reload()" class="flex items-center gap-2 cursor-pointer hover:bg-white/10 px-2 py-1 rounded transition shrink-0">
+                <div class="w-6 h-6 md:w-4 md:h-4 bg-[#001e36] border border-[#00aaff] text-[#00aaff] flex items-center justify-center font-bold text-[10px] font-inter shadow-lg">Ps</div>
+                <span class="font-bold text-white text-sm md:text-xs hidden sm:inline">Design Pro</span>
+            </div>
+            
+            <!-- Desktop Menu -->
+            <div class="hidden md:flex gap-1 text-[#ccc]">
+                <span class="hover:bg-[#3d3d3d] px-2 py-1 rounded cursor-pointer">ملف</span>
+                <span class="hover:bg-[#3d3d3d] px-2 py-1 rounded cursor-pointer">تحرير</span>
+                <span class="hover:bg-[#3d3d3d] px-2 py-1 rounded cursor-pointer">صورة</span>
+                <span class="hover:bg-[#3d3d3d] px-2 py-1 rounded cursor-pointer">طبقة</span>
+                <span class="hover:bg-[#3d3d3d] px-2 py-1 rounded cursor-pointer">تحديد</span>
+                <span class="hover:bg-[#3d3d3d] px-2 py-1 rounded cursor-pointer">فلتر</span>
+                <span class="hover:bg-[#3d3d3d] px-2 py-1 rounded cursor-pointer">عرض</span>
+            </div>
+        </div>
+        <!-- Mobile Helper Text -->
+        <div class="md:hidden text-gray-500 text-[10px]">Workspace</div>
+    </header>
+
+    <!-- 2. Middle Workspace -->
+    <div class="flex flex-1 overflow-hidden relative w-full">
+
+        <!-- Left Toolbar (Hidden on Mobile) -->
+        <aside class="w-10 bg-ps-dark border-l border-ps-border hidden md:flex flex-col items-center py-2 gap-1 z-30 shrink-0">
+            <button onclick="switchTab('home')" class="tool-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#353535] hover:text-white rounded transition" title="الرئيسية"><i class="fa-solid fa-house text-xs"></i></button>
+            <button onclick="switchTab('prompt')" class="tool-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#353535] hover:text-white rounded transition" title="البرومبت"><i class="fa-solid fa-i-cursor text-xs"></i></button>
+            <button onclick="switchTab('utilities')" class="tool-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#353535] hover:text-white rounded transition" title="أدوات"><i class="fa-solid fa-palette text-xs"></i></button>
+            <button onclick="switchTab('ai')" class="tool-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#353535] hover:text-white rounded transition" title="الذكاء"><i class="fa-solid fa-wand-magic-sparkles text-xs"></i></button>
+            <button onclick="switchTab('freelance')" class="tool-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#353535] hover:text-white rounded transition" title="العمل الحر"><i class="fa-solid fa-briefcase text-xs"></i></button>
+            <button onclick="switchTab('inspiration')" class="tool-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#353535] hover:text-white rounded transition" title="الإلهام"><i class="fa-solid fa-images text-xs"></i></button>
+            <button onclick="switchTab('sizes')" class="tool-btn w-8 h-8 flex items-center justify-center text-gray-400 hover:bg-[#353535] hover:text-white rounded transition" title="المقاسات"><i class="fa-solid fa-crop-simple text-xs"></i></button>
+            <div class="flex-1"></div>
+            <div class="w-5 h-5 bg-white border border-gray-500 mb-1"></div>
+            <div class="w-5 h-5 bg-black border border-gray-500 mb-2"></div>
+        </aside>
+
+        <!-- Center Canvas -->
+        <main class="flex-1 bg-[#121212] relative flex flex-col overflow-hidden min-w-0">
+            <!-- File Tabs -->
+            <div class="h-8 bg-[#151515] flex items-end px-1 gap-1 border-b border-ps-border text-xs shrink-0 overflow-x-auto no-scrollbar">
+                <div class="bg-ps-dark text-white px-4 py-1.5 rounded-t-md border-t border-l border-r border-ps-border flex items-center gap-2 cursor-pointer whitespace-nowrap min-w-fit">
+                    <span id="currentTabName">Home</span>
+                    <i class="fa-solid fa-xmark text-[10px] hover:text-red-500"></i>
+                </div>
+            </div>
+
+            <!-- Content Viewport -->
+            <div class="flex-1 overflow-y-auto p-3 md:p-8 relative w-full" id="mainScroll">
+                <div class="absolute inset-0 z-0 opacity-10 pointer-events-none" style="background-image: linear-gradient(45deg, #222 25%, transparent 25%), linear-gradient(-45deg, #222 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #222 75%), linear-gradient(-45deg, transparent 75%, #222 75%); background-size: 20px 20px;"></div>
+
+                <div class="relative z-10 w-full max-w-5xl mx-auto">
+                    
+                    <!-- GLOBAL AD SPACE START: Visible on ALL pages -->
+                    <div class="flex justify-center mb-6 z-50 relative">
+                        <div class="w-[320px] h-[50px] overflow-hidden bg-black/20 flex items-center justify-center rounded">
+                            <script type="text/javascript">
+                              atOptions = {
+                                'key' : '17f50fc25207893fb6e6c23ac9ee897b',
+                                'format' : 'iframe',
+                                'height' : 50,
+                                'width' : 320,
+                                'params' : {}
+                              };
+                            </script>
+                            <script type="text/javascript" src="//www.highperformanceformat.com/17f50fc25207893fb6e6c23ac9ee897b/invoke.js"></script>
+                        </div>
+                    </div>
+                    <!-- GLOBAL AD SPACE END -->
+
+                    <!-- HOME TAB -->
+                    <div id="home" class="tab-content active">
+                        <div class="ps-panel p-6 md:p-10 rounded shadow-2xl text-center max-w-3xl mx-auto mt-2 md:mt-2">
+                            <div class="inline-flex items-center gap-2 px-2 py-1 rounded border border-[#383838] bg-[#252525] text-[10px] text-gray-400 mb-4 mx-auto">
+                                <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                                اصدار تجريبي
+                            </div>
+                            
+                            <div class="flex justify-center mb-4">
+                                <div class="w-16 h-16 bg-[#001e36] border-2 border-[#00aaff] text-[#00aaff] flex items-center justify-center font-bold text-3xl font-inter rounded-lg shadow-[0_0_30px_rgba(0,170,255,0.15)]">Ps</div>
+                            </div>
+                            
+                            <h1 class="text-2xl md:text-3xl font-bold text-white mb-1 flex justify-center items-center gap-2">
+                                منصة <span class="text-[#00aaff] flex items-center"><span id="home-typewriter"></span><span class="cursor-blink">|</span></span>
+                            </h1>
+                            <h2 class="text-sm md:text-lg text-gray-300 mb-4 font-bold">للإبداع بلا حدود</h2>
+
+                            <div class="text-gray-500 mb-6 text-xs md:text-sm space-y-1">
+                                <p>كل الأدوات والموارد التي تحتاجها في مكان واحد.</p>
+                            </div>
+                            
+                            <!-- Grid Layout: 3x2 on Desktop (3 cols), 2x3 on Mobile (2 cols) -->
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-right">
+                                
+                                <!-- 1. Prompt -->
+                                <div onclick="switchTab('prompt')" class="group cursor-pointer p-3 bg-[#252525] hover:bg-[#303030] border border-[#383838] rounded flex items-center gap-3 transition h-full">
+                                    <div class="w-10 h-10 bg-[#353535] flex items-center justify-center rounded shrink-0"><i class="fa-solid fa-file-circle-plus text-[#00aaff] text-lg"></i></div>
+                                    <div><div class="text-sm text-white font-bold">إنشاء جديد</div><div class="text-[10px] text-gray-500">صانع البرومبت</div></div>
+                                </div>
+
+                                <!-- 2. Utilities -->
+                                <div onclick="switchTab('utilities')" class="group cursor-pointer p-3 bg-[#252525] hover:bg-[#303030] border border-[#383838] rounded flex items-center gap-3 transition h-full">
+                                    <div class="w-10 h-10 bg-[#353535] flex items-center justify-center rounded shrink-0"><i class="fa-solid fa-palette text-[#00aaff] text-lg"></i></div>
+                                    <div><div class="text-sm text-white font-bold">أدوات مساعدة</div><div class="text-[10px] text-gray-500">ألوان جاهزة</div></div>
+                                </div>
+
+                                <!-- 3. AI Tools -->
+                                <div onclick="switchTab('ai')" class="group cursor-pointer p-3 bg-[#252525] hover:bg-[#303030] border border-[#383838] rounded flex items-center gap-3 transition h-full">
+                                    <div class="w-10 h-10 bg-[#353535] flex items-center justify-center rounded shrink-0"><i class="fa-solid fa-wand-magic-sparkles text-[#00aaff] text-lg"></i></div>
+                                    <div><div class="text-sm text-white font-bold">أدوات الذكاء</div><div class="text-[10px] text-gray-500">توليد الصور</div></div>
+                                </div>
+
+                                <!-- 4. Freelance -->
+                                <div onclick="switchTab('freelance')" class="group cursor-pointer p-3 bg-[#252525] hover:bg-[#303030] border border-[#383838] rounded flex items-center gap-3 transition h-full">
+                                    <div class="w-10 h-10 bg-[#353535] flex items-center justify-center rounded shrink-0"><i class="fa-solid fa-briefcase text-[#00aaff] text-lg"></i></div>
+                                    <div><div class="text-sm text-white font-bold">العمل الحر</div><div class="text-[10px] text-gray-500">مواقع العمل</div></div>
+                                </div>
+
+                                <!-- 5. Inspiration -->
+                                <div onclick="switchTab('inspiration')" class="group cursor-pointer p-3 bg-[#252525] hover:bg-[#303030] border border-[#383838] rounded flex items-center gap-3 transition h-full">
+                                    <div class="w-10 h-10 bg-[#353535] flex items-center justify-center rounded shrink-0"><i class="fa-solid fa-images text-[#00aaff] text-lg"></i></div>
+                                    <div><div class="text-sm text-white font-bold">تغذية بصرية</div><div class="text-[10px] text-gray-500">إلهام بصري</div></div>
+                                </div>
+
+                                <!-- 6. Sizes -->
+                                <div onclick="switchTab('sizes')" class="group cursor-pointer p-3 bg-[#252525] hover:bg-[#303030] border border-[#383838] rounded flex items-center gap-3 transition h-full">
+                                    <div class="w-10 h-10 bg-[#353535] flex items-center justify-center rounded shrink-0"><i class="fa-solid fa-ruler-combined text-[#00aaff] text-lg"></i></div>
+                                    <div><div class="text-sm text-white font-bold">المقاسات</div><div class="text-[10px] text-gray-500">دليل شامل</div></div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PROMPT TAB -->
+                    <div id="prompt" class="tab-content">
+                        <div class="ps-panel p-1 rounded shadow-xl max-w-3xl mx-auto">
+                            <div class="bg-[#323232] px-3 py-2 text-xs text-gray-300 flex justify-between items-center font-bold">
+                                <span>Properties - Prompt Generator</span>
+                                <i class="fa-solid fa-minus cursor-pointer"></i>
+                            </div>
+                            <div class="p-4 space-y-4">
+                                <div>
+                                    <label class="text-[10px] text-gray-400 font-bold block mb-1">DESIGN CONCEPT</label>
+                                    <textarea id="userInput" rows="4" class="w-full bg-ps-darker border border-ps-border text-white text-sm p-3 focus:border-[#0078d7] outline-none resize-none font-mono rounded-sm" placeholder="What do you want to create?"></textarea>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="text-[10px] text-gray-400 font-bold block mb-1">STYLE</label>
+                                        <select id="styleSelect" class="w-full bg-ps-darker border border-ps-border text-white text-xs p-2 outline-none rounded-sm h-9">
+                                            <option value="cinematic">Cinematic</option>
+                                            <option value="3d">3D Render</option>
+                                            <option value="anime">Anime</option>
+                                            <option value="cyberpunk">Cyberpunk</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] text-gray-400 font-bold block mb-1">LIGHTING</label>
+                                        <select id="lightingSelect" class="w-full bg-ps-darker border border-ps-border text-white text-xs p-2 outline-none rounded-sm h-9">
+                                            <option value="dramatic">Dramatic</option>
+                                            <option value="soft">Soft Light</option>
+                                            <option value="neon">Neon</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2 pt-2 flex-col sm:flex-row">
+                                    <button onclick="generatePrompt()" class="bg-[#353535] hover:bg-[#454545] text-white text-xs px-4 py-2 border border-gray-600 rounded-sm flex-1 font-bold shadow-sm">Generate</button>
+                                    <button onclick="copyPrompt()" class="bg-[#0078d7] hover:bg-[#0063b1] text-white text-xs px-4 py-2 rounded-sm font-bold shadow-sm">Copy</button>
+                                </div>
+                                <div class="bg-black/40 border border-ps-border p-3 min-h-[60px] rounded-sm mt-2">
+                                    <p id="outputPrompt" class="text-xs text-green-400 font-mono break-all leading-relaxed">Ready...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- UTILITIES TAB -->
+                    <div id="utilities" class="tab-content">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div class="ps-panel p-1 rounded-sm">
+                                <div class="bg-[#323232] px-3 py-1 text-xs text-gray-300 font-bold mb-2">Swatches</div>
+                                <div class="p-4 flex flex-col gap-4">
+                                    <div class="flex h-24 rounded border border-[#383838] overflow-hidden" id="colorContainer"></div>
+                                    <button onclick="generatePalette()" class="bg-[#353535] hover:bg-[#454545] text-white text-xs px-4 py-2 border border-gray-600 rounded-sm w-full"><i class="fa-solid fa-sync"></i> Generate New Palette</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI TOOLS TAB -->
+                    <div id="ai" class="tab-content">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                            <a href="https://midjourney.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-white rounded flex items-center justify-center"><i class="fa-brands fa-discord text-[#5865F2] text-2xl"></i></div><span class="text-sm font-bold mt-1 group-hover:text-white">Midjourney</span></a>
+                            <a href="https://leonardo.ai" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded flex items-center justify-center text-white font-bold text-xl">L</div><span class="text-sm font-bold mt-1 group-hover:text-white">Leonardo</span></a>
+                            <a href="https://gemini.google.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-yellow-400 rounded flex items-center justify-center text-2xl">🍌</div><span class="text-sm font-bold mt-1 group-hover:text-white">Nano Banana</span></a>
+                             <a href="https://firefly.adobe.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-black border border-gray-600 rounded flex items-center justify-center text-red-500 font-bold text-xl">Ae</div><span class="text-sm font-bold mt-1 group-hover:text-white">Firefly</span></a>
+                            <a href="https://chat.openai.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-[#74aa9c] rounded flex items-center justify-center text-white text-2xl"><i class="fa-solid fa-robot"></i></div><span class="text-sm font-bold mt-1 group-hover:text-white">ChatGPT</span></a>
+                            <a href="https://www.bing.com/images/create" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-white rounded flex items-center justify-center text-[#008ad8] text-2xl"><i class="fa-brands fa-microsoft"></i></div><span class="text-sm font-bold mt-1 group-hover:text-white">Bing Create</span></a>
+                        </div>
+                    </div>
+
+                    <!-- FREELANCE TAB -->
+                    <div id="freelance" class="tab-content">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <a href="https://khamsat.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-[#C38827] rounded flex items-center justify-center text-white font-bold text-xl">5</div><span class="text-sm font-bold mt-1 group-hover:text-white">خمسات</span></a>
+                            <a href="https://mostaql.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-[#2d9cdb] rounded flex items-center justify-center text-white font-bold text-xl">م</div><span class="text-sm font-bold mt-1 group-hover:text-white">مستقل</span></a>
+                            <a href="https://linkedin.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-white rounded flex items-center justify-center"><i class="fa-brands fa-linkedin text-[#0077b5] text-3xl"></i></div><span class="text-sm font-bold mt-1 group-hover:text-white">LinkedIn</span></a>
+                            <a href="https://freelancer.com" target="_blank" class="ps-panel p-4 flex flex-col items-center gap-2 hover:bg-ps-hover cursor-pointer rounded transition"><div class="w-12 h-12 bg-white rounded flex items-center justify-center"><i class="fa-solid fa-dove text-[#29b2fe] text-3xl"></i></div><span class="text-sm font-bold mt-1 group-hover:text-white">Freelancer</span></a>
+                        </div>
+                    </div>
+
+                    <!-- SIZES TAB -->
+                    <div id="sizes" class="tab-content">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            <!-- Facebook -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-[#0078d7] transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-facebook text-blue-600 text-lg"></i><span class="font-bold text-sm text-gray-200">فيسبوك</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">مربع</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1080</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">أفقي</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1200×630</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">طولي</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1350</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">غلاف</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">820×312</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الشخصية</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">400×400</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">القصص</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1920</span></div>
+                                </div>
+                            </div>
+                            <!-- Instagram -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-pink-500 transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-instagram text-pink-500 text-lg"></i><span class="font-bold text-sm text-gray-200">إنستجرام</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">مربع</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1080</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">طولي</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1350</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">أفقي</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×566</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">ريلز</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1920</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الشخصية</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">320×320</span></div>
+                                </div>
+                            </div>
+                            <!-- TikTok -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-white transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-tiktok text-white text-lg"></i><span class="font-bold text-sm text-gray-200">تيك توك</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">فيديو</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1920</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الشخصية</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">200×200</span></div>
+                                </div>
+                            </div>
+                            <!-- YouTube -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-red-600 transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-youtube text-red-600 text-lg"></i><span class="font-bold text-sm text-gray-200">يوتيوب</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">غلاف القناة</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">2560×1440</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">المصغرة</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1280×720</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الشخصية</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">800×800</span></div>
+                                </div>
+                            </div>
+                            <!-- Twitter -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-gray-400 transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-x-twitter text-white text-lg"></i><span class="font-bold text-sm text-gray-200">تويتر (X)</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">المنشور</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1200×675</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الترويسة</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1500×500</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الشخصية</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">400×400</span></div>
+                                </div>
+                            </div>
+                            <!-- LinkedIn -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-blue-500 transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-linkedin text-blue-500 text-lg"></i><span class="font-bold text-sm text-gray-200">لينكد إن</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">مربع</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1200×1200</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">أفقي</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1200×627</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">غلاف</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1128×191</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الشخصية</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">400×400</span></div>
+                                </div>
+                            </div>
+                            <!-- Snapchat -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-yellow-400 transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-snapchat text-yellow-400 text-lg"></i><span class="font-bold text-sm text-gray-200">سناب شات</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">ستوري</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1920</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">عدسة</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1080×1920</span></div>
+                                </div>
+                            </div>
+                            <!-- Pinterest -->
+                            <div class="ps-panel p-4 rounded flex flex-col gap-3 group hover:border-red-500 transition border border-transparent">
+                                <div class="flex items-center gap-2 border-b border-ps-border pb-2 mb-1"><i class="fa-brands fa-pinterest text-red-500 text-lg"></i><span class="font-bold text-sm text-gray-200">بينتريست</span></div>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">منشور</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">1000×1500</span></div>
+                                    <div class="flex justify-between items-center"><span class="text-gray-400">الشخصية</span> <span class="text-white font-mono bg-[#252525] px-1.5 py-0.5 rounded">165×165</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INSPIRATION TAB -->
+                    <div id="inspiration" class="tab-content">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <a href="https://pinterest.com" target="_blank" class="ps-panel aspect-square flex flex-col items-center justify-center gap-2 hover:border-gray-500 cursor-pointer"><i class="fa-brands fa-pinterest text-3xl text-red-500"></i><span class="text-xs">Pinterest</span></a>
+                            <a href="https://behance.net" target="_blank" class="ps-panel aspect-square flex flex-col items-center justify-center gap-2 hover:border-gray-500 cursor-pointer"><i class="fa-brands fa-behance text-3xl text-blue-500"></i><span class="text-xs">Behance</span></a>
+                            <a href="https://dribbble.com" target="_blank" class="ps-panel aspect-square flex flex-col items-center justify-center gap-2 hover:border-gray-500 cursor-pointer"><i class="fa-brands fa-dribbble text-3xl text-pink-500"></i><span class="text-xs">Dribbble</span></a>
+                            <a href="https://freepik.com" target="_blank" class="ps-panel aspect-square flex flex-col items-center justify-center gap-2 hover:border-gray-500 cursor-pointer"><span class="text-2xl font-bold text-blue-400">Fr</span><span class="text-xs">Freepik</span></a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+
+        <!-- 4. Right Sidebar (Layers Panel / Navigation) - FIXED RIGHT -->
+        <aside class="w-16 md:w-64 bg-ps-dark border-r border-ps-border flex flex-col z-40 shrink-0 h-full">
+            <!-- Header -->
+            <div class="h-8 bg-[#252525] border-b border-ps-border flex items-center justify-center md:justify-between px-0 md:px-2 shrink-0">
+                <span class="text-xs font-bold text-gray-300 hidden md:block">Layers</span>
+                <i class="fa-solid fa-layer-group text-gray-500 text-xs"></i>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-2 md:p-1 space-y-2 md:space-y-1">
+                <!-- Home -->
+                <div onclick="switchTab('home')" class="layer-item flex items-center justify-center md:justify-start gap-2 p-2 rounded cursor-pointer hover:bg-[#353535] active-layer transition" id="layer-home">
+                    <i class="fa-regular fa-eye text-gray-500 text-xs w-4 hidden md:block"></i>
+                    <div class="w-8 h-8 md:w-6 md:h-6 bg-gray-700 flex items-center justify-center rounded-sm shrink-0"><i class="fa-solid fa-house text-xs md:text-[10px]"></i></div>
+                    <span class="text-xs hidden md:block">Home</span>
+                </div>
+
+                <!-- Prompt -->
+                <div onclick="switchTab('prompt')" class="layer-item flex items-center justify-center md:justify-start gap-2 p-2 rounded cursor-pointer hover:bg-[#353535] transition" id="layer-prompt">
+                    <i class="fa-regular fa-eye text-gray-500 text-xs w-4 hidden md:block"></i>
+                    <div class="w-8 h-8 md:w-6 md:h-6 bg-purple-900/50 flex items-center justify-center rounded-sm shrink-0"><i class="fa-solid fa-font text-xs md:text-[10px]"></i></div>
+                    <span class="text-xs hidden md:block">Prompt Gen</span>
+                </div>
+
+                <!-- Utilities -->
+                <div onclick="switchTab('utilities')" class="layer-item flex items-center justify-center md:justify-start gap-2 p-2 rounded cursor-pointer hover:bg-[#353535] transition" id="layer-utilities">
+                    <i class="fa-regular fa-eye text-gray-500 text-xs w-4 hidden md:block"></i>
+                    <div class="w-8 h-8 md:w-6 md:h-6 bg-teal-900/50 flex items-center justify-center rounded-sm shrink-0"><i class="fa-solid fa-palette text-xs md:text-[10px]"></i></div>
+                    <span class="text-xs hidden md:block">Utilities</span>
+                </div>
+
+                <!-- AI -->
+                <div onclick="switchTab('ai')" class="layer-item flex items-center justify-center md:justify-start gap-2 p-2 rounded cursor-pointer hover:bg-[#353535] transition" id="layer-ai">
+                    <i class="fa-regular fa-eye text-gray-500 text-xs w-4 hidden md:block"></i>
+                    <div class="w-8 h-8 md:w-6 md:h-6 bg-blue-900/50 flex items-center justify-center rounded-sm shrink-0"><i class="fa-solid fa-robot text-xs md:text-[10px]"></i></div>
+                    <span class="text-xs hidden md:block">AI Tools</span>
+                </div>
+
+                <!-- Freelance -->
+                <div onclick="switchTab('freelance')" class="layer-item flex items-center justify-center md:justify-start gap-2 p-2 rounded cursor-pointer hover:bg-[#353535] transition" id="layer-freelance">
+                    <i class="fa-regular fa-eye text-gray-500 text-xs w-4 hidden md:block"></i>
+                    <div class="w-8 h-8 md:w-6 md:h-6 bg-orange-900/50 flex items-center justify-center rounded-sm shrink-0"><i class="fa-solid fa-briefcase text-xs md:text-[10px]"></i></div>
+                    <span class="text-xs hidden md:block">Freelance</span>
+                </div>
+
+                <!-- Inspiration -->
+                <div onclick="switchTab('inspiration')" class="layer-item flex items-center justify-center md:justify-start gap-2 p-2 rounded cursor-pointer hover:bg-[#353535] transition" id="layer-inspiration">
+                    <i class="fa-regular fa-eye text-gray-500 text-xs w-4 hidden md:block"></i>
+                    <div class="w-8 h-8 md:w-6 md:h-6 bg-yellow-900/50 flex items-center justify-center rounded-sm shrink-0"><i class="fa-solid fa-images text-xs md:text-[10px]"></i></div>
+                    <span class="text-xs hidden md:block">Inspiration</span>
+                </div>
+
+                <!-- Sizes -->
+                <div onclick="switchTab('sizes')" class="layer-item flex items-center justify-center md:justify-start gap-2 p-2 rounded cursor-pointer hover:bg-[#353535] transition" id="layer-sizes">
+                    <i class="fa-regular fa-eye text-gray-500 text-xs w-4 hidden md:block"></i>
+                    <div class="w-8 h-8 md:w-6 md:h-6 bg-green-900/50 flex items-center justify-center rounded-sm shrink-0"><i class="fa-solid fa-ruler text-xs md:text-[10px]"></i></div>
+                    <span class="text-xs hidden md:block">Sizes</span>
+                </div>
+            </div>
+
+            <div class="h-8 border-t border-ps-border flex items-center justify-center md:justify-around text-gray-400 text-xs shrink-0">
+                <i class="fa-solid fa-trash hover:text-white cursor-pointer"></i>
+                <i class="fa-solid fa-folder-plus hover:text-white cursor-pointer hidden md:block"></i>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- Status Bar -->
+    <footer class="h-6 bg-ps-header border-t border-ps-border flex items-center justify-center px-3 text-[10px] text-gray-500 select-none shrink-0 z-50 fixed bottom-0 w-full">
+        <div class="flex items-center gap-2">
+            <span>© 2025 MohamedKhald - جميع الحقوق محفوظة</span>
+            <a href="https://al-zain.netlify.app" target="_blank" class="hover:text-white ml-2"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+        </div>
+    </footer>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('.layer-item').forEach(el => el.classList.remove('active-layer'));
+            const layer = document.getElementById('layer-' + tabId);
+            if(layer) layer.classList.add('active-layer');
+
+            const names = {
+                'home': 'Home',
+                'prompt': 'Prompt Gen',
+                'ai': 'AI Tools',
+                'freelance': 'Freelance',
+                'utilities': 'Utilities',
+                'inspiration': 'Inspiration',
+                'sizes': 'Size Guide'
+            };
+            const currentTabName = document.getElementById('currentTabName');
+            if(currentTabName) currentTabName.innerText = names[tabId] || 'Untitled';
+        }
+
+        function generatePrompt() {
+            const input = document.getElementById('userInput').value;
+            const style = document.getElementById('styleSelect').value;
+            const light = document.getElementById('lightingSelect').value;
+            
+            if(!input) {
+                // Using console.error instead of alert()
+                console.error('Error: Input empty!');
+                const outputEl = document.getElementById('outputPrompt');
+                outputEl.innerText = "Error: Input empty!";
+                outputEl.classList.remove('text-green-400');
+                outputEl.classList.add('text-red-500');
+                return;
+            }
+
+            const prompt = `/imagine prompt: ${input}, ${style} style, ${light}, 8k resolution, highly detailed --v 6.0`;
+            
+            document.getElementById('outputPrompt').classList.remove('text-red-500');
+            document.getElementById('outputPrompt').classList.add('text-green-400');
+            
+            const el = document.getElementById('outputPrompt');
+            el.innerText = "";
+            let i = 0;
+            function type() {
+                if(i < prompt.length) {
+                    el.innerHTML += prompt.charAt(i);
+                    i++;
+                    setTimeout(type, 10);
+                }
+            }
+            type();
+        }
+
+        function copyPrompt() {
+            const text = document.getElementById('outputPrompt').innerText;
+            // Use document.execCommand('copy') for better compatibility in iframes
+            if (document.execCommand('copy')) {
+                // Simple visual feedback instead of alert
+                showFeedback('Prompt Copied!');
+            } else {
+                console.error('Could not copy text to clipboard.');
+                showFeedback('Copy failed!');
+            }
+        }
+        
+        function showFeedback(message) {
+            // Create a temporary feedback element
+            const feedback = document.createElement('div');
+            feedback.innerText = message;
+            feedback.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 bg-[#0078d7] text-white px-4 py-2 rounded-lg shadow-xl text-sm z-[9999] opacity-0 transition-opacity duration-300';
+            document.body.appendChild(feedback);
+
+            // Animate in and out
+            setTimeout(() => {
+                feedback.style.opacity = '1';
+            }, 10);
+
+            setTimeout(() => {
+                feedback.style.opacity = '0';
+                setTimeout(() => {
+                    feedback.remove();
+                }, 300);
+            }, 1500);
+        }
+
+        function generatePalette() {
+            const container = document.getElementById('colorContainer');
+            if(container) {
+                container.innerHTML = '';
+                for(let i=0; i<5; i++) {
+                    const color = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
+                    const div = document.createElement('div');
+                    div.className = 'flex-1 h-full cursor-pointer hover:flex-[1.5] transition-all flex items-center justify-center group relative';
+                    div.style.backgroundColor = color;
+                    div.onclick = () => {
+                        // Use document.execCommand('copy') and feedback
+                        const tempInput = document.createElement('input');
+                        tempInput.value = color;
+                        document.body.appendChild(tempInput);
+                        tempInput.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(tempInput);
+                        showFeedback(`Copied: ${color}`);
+                    };
+                    container.appendChild(div);
+                }
+                const fg = document.getElementById('fgColor');
+                if(fg) fg.style.backgroundColor = container.children[0].style.backgroundColor;
+            }
+        }
+
+        const words = ["Design Pro"];
+        let wordIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+        const typeTarget = document.getElementById('home-typewriter');
+
+        function typeLoop() {
+            const currentWord = words[wordIndex];
+            if (isDeleting) charIndex--; else charIndex++;
+            typeTarget.innerText = currentWord.substring(0, charIndex);
+            let typeSpeed = isDeleting ? 50 : 150;
+            if (!isDeleting && charIndex === currentWord.length) {
+                typeSpeed = 3000;
+                isDeleting = true;
+            } else if (isDeleting && charIndex === 0) {
+                isDeleting = false;
+                wordIndex = (wordIndex + 1) % words.length;
+                typeSpeed = 500;
+            }
+            // Check if element exists before setting timeout
+            if(typeTarget) {
+                setTimeout(typeLoop, typeSpeed);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if(document.getElementById('home-typewriter')) typeLoop();
+            switchTab('home');
+            generatePalette(); 
+        });
+    </script>
+</body>
+</html>
+
+
